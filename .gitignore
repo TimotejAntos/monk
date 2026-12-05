@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+*.db
+*.db-wal
+*.db-shm
+.impeccable/
+.electron-dist/
+# personal design notes
+PRODUCT.md
+release/
+.dev/
+.mock-mail/
+.test-chrome/
+.live/

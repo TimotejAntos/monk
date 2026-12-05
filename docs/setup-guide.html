@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monk setup guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a setup manual for a video, calm and exact
+   IDEA a lab protocol sheet: 3 stations, one prompt does the work
+   PICTURE the setup route across the top band; later the partner-code sequence drawn as three lanes
+   COLOUR oxford blue band, white panels, magenta for the action and the code
+   TYPE Red Hat Display + Red Hat Text, Red Hat Mono for commands
+   LAYOUT route band, then 3 step panels in one column, then the partner-code band */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#070f26);--panel:light-dark(#ffffff,#0e1a3d);--ink:light-dark(#0b1430,#e8ecf7);--soft:light-dark(#4a5578,#a9b3cf);--rule:light-dark(#d9deea,#22305a);--band:#0b1f4b;--bandink:#ffffff;--mag:#e0115f;--magsoft:light-dark(#fde7ef,#3a0f24);--code:light-dark(#0b1f4b,#050b1d);--ok:light-dark(#0a7a4b,#4fd69c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;text-wrap:balance}
+h3{font-size:20px;font-weight:700}
+p{margin:.5em 0}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.top p.lead{font-size:18px;max-width:62ch;color:#c9d3ef;margin-top:14px}
+.route{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;margin-top:34px;position:relative}
+.route::before{content:"";position:absolute;left:6%;right:6%;top:27px;height:4px;background:linear-gradient(90deg,var(--mag),#7a8fd1);border-radius:2px}
+.stn{position:relative;text-align:center;text-decoration:none;color:#fff;padding:0 4px}
+.stn b{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 10px;border-radius:50%;background:#fff;color:var(--band);font:800 22px "Red Hat Display",sans-serif;border:4px solid var(--band);box-shadow:0 0 0 3px #7a8fd1}
+.stn:hover b,.stn:focus-visible b{box-shadow:0 0 0 3px var(--mag);color:var(--mag)}
+.stn span{display:block;font-size:14px;line-height:1.3;color:#dfe5f7}
+.stn small{display:block;font-size:13px;color:#93a3d4;margin-top:2px}
+.route.r3{grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px}.route.r3::before{left:16%;right:16%}.prompt pre{font-size:15.5px;padding-top:22px;white-space:pre-wrap}
+.need{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:30px;font-size:15px;color:#c9d3ef}
+.need strong{color:#fff}
+.vals{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:22px;margin-top:-28px;position:relative;box-shadow:0 10px 30px rgba(11,31,75,.12)}
+.vals h3{margin-bottom:4px}
+.vals p{color:var(--soft);font-size:15px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:5px}
+input{width:100%;font:16px "Red Hat Mono",monospace;padding:10px 12px;border:1.5px solid var(--rule);border-radius:9px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible{outline:3px solid var(--mag);outline-offset:1px;border-color:transparent}
+.steps{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;margin-top:34px}
+.step{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 20px}
+.step>.n{grid-row:span 30;font:800 40px/1 "Red Hat Display",sans-serif;color:var(--mag)}
+.step h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}
+.step .why{color:var(--soft);margin:0 0 12px}
+ol.do{margin:6px 0 4px;padding-left:22px}
+ol.do li{margin:6px 0;padding-left:4px}
+.cmd{position:relative;margin:12px 0;background:var(--code);color:#e6ebff;border-radius:10px;font:14px/1.6 "Red Hat Mono",monospace}
+.cmd pre{margin:0;padding:14px 92px 14px 16px;overflow-x:auto;white-space:pre}
+.cmd .tag{position:absolute;left:16px;top:-10px;background:var(--mag);color:#fff;font:700 12px "Red Hat Text",sans-serif;padding:1px 8px;border-radius:6px}
+.copy{position:absolute;right:8px;top:8px;min-height:36px;min-width:72px;border:1px solid #3a4c86;background:#14275c;color:#fff;border-radius:8px;font:600 13px "Red Hat Text",sans-serif;cursor:pointer}
+.copy:hover{background:var(--mag);border-color:var(--mag)}
+.copy:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+code{font-family:"Red Hat Mono",monospace;font-size:.92em;background:var(--magsoft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.cmd code{background:none;padding:0}
+.v{color:#ff7aa8;font-weight:500}
+.note{border-left:4px solid var(--mag);background:var(--magsoft);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-size:15px}
+.okline{color:var(--ok);font-weight:700}
+.opt{display:inline-block;font-size:13px;font-weight:700;color:var(--soft);border:1px solid var(--rule);border-radius:20px;padding:1px 10px;margin-left:8px;vertical-align:middle}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:"Red Hat Display",sans-serif;font-size:14px}
+.scroll{overflow-x:auto}
+.part2{background:var(--band);color:#fff;margin-top:50px}
+.part2 p.lead{color:#c9d3ef;font-size:18px;max-width:64ch}
+.seq{margin-top:28px;background:#fff;color:#0b1430;border-radius:14px;padding:18px clamp(10px,2vw,22px) 22px}
+.lanes,.msg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
+.lanes div{text-align:center;font:800 17px "Red Hat Display",sans-serif;padding-bottom:12px;border-bottom:2px solid #0b1f4b}
+.lanes small{display:block;font:500 13px "Red Hat Text",sans-serif;color:#4a5578}
+.msgs{position:relative}
+.msgs::before,.msgs::after,.msgs>i{content:"";position:absolute;top:0;bottom:0;width:2px;background:#c4cce3;left:16.66%}
+.msgs::after{left:50%}
+.msgs>i{left:83.33%}
+.msg{position:relative;min-height:62px}
+.arrow{position:relative;grid-row:1;height:44px;display:flex;align-items:flex-end;justify-content:center;font-size:14px;line-height:1.25;text-align:center;padding:0 6px 10px;font-weight:500}
+.arrow::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;background:var(--c,#0b1f4b);border-radius:2px}
+.arrow::before{content:"";position:absolute;bottom:-5px;width:0;height:0;border-top:6.5px solid transparent;border-bottom:6.5px solid transparent}
+.r::before{right:2px;border-left:11px solid var(--c,#0b1f4b)}
+.l::before{left:2px;border-right:11px solid var(--c,#0b1f4b)}
+.s12{grid-column:1/3;margin:0 25%}.s23{grid-column:2/4;margin:0 25%}.s13{grid-column:1/4;margin:0 16.66%}
+.self{grid-column:2;text-align:center;font-size:14px;background:#eef1fa;border:1px solid #c4cce3;border-radius:8px;padding:6px 8px;margin:8px 6px;position:relative;z-index:1}
+.self.m{background:#fde7ef;border-color:#f3a9c4}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:30px}
+.ex .card{background:var(--panel);color:var(--ink);border-radius:14px;padding:22px;border:1px solid var(--rule)}
+.ex .card h3{margin-bottom:6px}
+.ex .card p{color:var(--soft);font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
+.rules div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:14px 16px}
+.rules b{display:block;font-family:"Red Hat Display",sans-serif;font-size:17px;margin-bottom:4px}
+.rules span{color:#c9d3ef;font-size:15px}
+details.code{margin-top:26px}details.code summary{cursor:pointer;font:700 17px "Red Hat Display",sans-serif;min-height:44px;display:flex;align-items:center}details.code .ex{margin-top:10px}
+footer{color:var(--soft);font-size:14px}
+@media(max-width:900px){.route.r3::before{display:block}.route{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:22px}.route::before{display:none}.ex{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.route,.route.r3{grid-template-columns:minmax(0,1fr)}.route.r3::before{display:none}.stn{text-align:left;display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center}.stn b{width:46px;height:46px;font-size:18px;margin:0}.step{grid-template-columns:minmax(0,1fr)}.step>.n{grid-row:auto;font-size:30px}.cmd pre{padding-right:16px;padding-top:44px}.arrow{font-size:12.5px}.self{font-size:12.5px}.lanes div{font-size:14px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:no-preference){.stn b{transition:box-shadow .2s,color .2s}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>Monk: set it up with one prompt</h1>
+    <p class="lead">A free porn and distraction blocker for Windows. You paste one prompt into Claude Code. Claude does the work. You give it 3 things and click 3 times.</p>
+    <nav class="route r3" aria-label="Setup route">
+      <a class="stn" href="#s1"><b>1</b><span>Get ready</span><small>5 min</small></a>
+      <a class="stn" href="#s2"><b>2</b><span>Paste the prompt</span><small>1 min</small></a>
+      <a class="stn" href="#s3"><b>3</b><span>Answer Claude</span><small>about 15 min</small></a>
+    </nav>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+<div class="wrap">
+  <div class="steps" style="margin-top:34px">
+
+  <article class="step" id="s1">
+    <div class="n">1</div>
+    <h2>Get ready</h2>
+    <p class="why">You need these before you start. All are free.</p>
+    <ol class="do">
+      <li><b>Claude Code</b> on Windows, signed in. It needs Git for Windows, so you have Git too.</li>
+      <li><b>A Supabase account</b>: sign up at <a href="https://supabase.com/dashboard">supabase.com</a>. This is the lock server.</li>
+      <li><b>A Google account</b> that sends the mails. Your normal Gmail is fine.</li>
+      <li><b>A partner email</b>: the person who gets your unlock codes.</li>
+      <li><b>Chrome and/or Edge</b>, and an admin account on the PC.</li>
+    </ol>
+  </article>
+
+  <article class="step" id="s2">
+    <div class="n">2</div>
+    <h2>Paste this prompt into Claude Code</h2>
+    <p class="why">Open Claude Code in any folder. Paste the prompt. Claude downloads the code and reads the setup file in it (<code>CLAUDE-SETUP.md</code>).</p>
+    <div class="vals" style="margin:4px 0 14px;box-shadow:none"><label for="f-repo">GitHub repo URL</label><input id="f-repo" data-k="REPO" placeholder="https://github.com/you/monk.git"></div>
+    <div class="cmd prompt"><span class="tag">Prompt for Claude Code</span><pre><code data-t="Set up Monk on this PC for me.
+1. Clone {REPO} into my Desktop as a folder named monk. Work in that folder.
+2. Read CLAUDE-SETUP.md and do every step in it, in order.
+3. Do the work yourself. Ask me only for what that file says to ask me, one thing at a time.
+4. Never show my secrets or tokens in the chat."></code></pre><button class="copy" type="button">Copy</button></div>
+  </article>
+
+  <article class="step" id="s3">
+    <div class="n">3</div>
+    <h2>Answer Claude when it asks</h2>
+    <p class="why">This is all you do. Claude tells you each one when it needs it.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Claude asks for</th><th>Where you get it</th></tr></thead>
+      <tbody>
+        <tr><td><b>Partner email</b></td><td>The person who gets your codes. If it is your own email, you can unlock yourself.</td></tr>
+        <tr><td><b>Your first name</b></td><td>It goes in the mails: "Alex started a focus lock".</td></tr>
+        <tr><td><b>Supabase access token</b></td><td><a href="https://supabase.com/dashboard/account/tokens">supabase.com/dashboard/account/tokens</a> → <b>Generate new token</b> → name it <code>monk</code> → copy it (starts with <code>sbp_</code>). Claude makes the project, the database and the server with it.</td></tr>
+        <tr><td><b>Mailer URL</b></td><td>Claude copies a small script for you and opens Google Apps Script. You press Ctrl+V, run <b>testMail</b>, allow it, then <b>Deploy → Web app</b> (Execute as: Me, Access: Anyone). Paste the <code>/exec</code> URL back to Claude.</td></tr>
+      </tbody>
+    </table></div>
+    <p>And you click 3 times:</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Click</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td><b>Yes</b> in the Windows admin popup</td><td>The installer needs admin to set the DNS filter and the browser rules.</td></tr>
+        <tr><td><b>Load unpacked</b> in <code>chrome://extensions</code> and <code>edge://extensions</code></td><td>Switch on Developer mode. Pick <code>C:\ProgramData\Monk\shield</code>. This is the Monk shield. Do it in every Chrome profile you use.</td></tr>
+        <tr><td><b>Enter</b> in the black installer window</td><td>The guard starts. Claude then checks that all walls are on.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note">At the end, Claude tells you to delete the Supabase token. Do it. Monk does not need it any more.</div>
+    <h3 style="margin-top:18px">Use it</h3>
+    <p>In the monk folder, run <code>npm run app</code>. Open the <b>Lock</b> tab. It must say <b>Live</b>. Start a lock. The unlock code goes to your partner by mail.</p>
+    <p>To stop it: <code>install\monk-pause.cmd</code> (guard off), <code>install\monk-resume.cmd</code> (guard on), <code>install\uninstall.cmd</code> (remove all).</p>
+  </article>
+
+  </div>
+</div>
+</main>
+
+
+<section class="band part2" id="partner">
+  <div class="wrap">
+    <h2>How the partner code works</h2>
+    <p class="lead">You start a lock. The server makes a random code and mails it only to your partner. It keeps only a fingerprint of the code, so nobody can read it back, not even from the database. To end early, you need the code from your partner.</p>
+
+    <div class="seq" role="img" aria-label="Sequence: your PC asks the server to start a lock; the server makes a code, saves only its fingerprint and mails the code to the partner; you ask the partner; you type the code; the server checks the fingerprint, ends the lock and mails the partner.">
+      <div class="lanes"><div>Your PC<small>app + guard</small></div><div>Lock server<small>Supabase</small></div><div>Partner<small>mail inbox</small></div></div>
+      <div class="msgs"><i></i>
+        <div class="msg"><div class="arrow r s12">1 · "Start a 90-min lock"</div></div>
+        <div class="msg"><div class="self">2 · Makes a random code <b>7K4M-QX9P</b></div></div>
+        <div class="msg"><div class="self m">3 · Saves only its fingerprint (HMAC)</div></div>
+        <div class="msg"><div class="arrow r s23" style="--c:#e0115f">4 · Mail: "Unlock code: 7K4M-QX9P"</div></div>
+        <div class="msg"><div class="arrow r s13" style="--c:#7a8fd1">5 · "Can I have the code?"</div></div>
+        <div class="msg"><div class="arrow l s13" style="--c:#7a8fd1">6 · Partner decides: yes or no</div></div>
+        <div class="msg"><div class="arrow r s12">7 · You type the code</div></div>
+        <div class="msg"><div class="self">8 · Same fingerprint? Not used yet? → lock ends</div></div>
+        <div class="msg"><div class="arrow r s23" style="--c:#e0115f">9 · Mail: "used your code"</div></div>
+      </div>
+    </div>
+
+    <details class="code"><summary>Show the code</summary>
+    <div class="ex">
+      <div class="card">
+        <h3>Start: the code is made and mailed</h3>
+        <p>File <code>supabase\functions\_shared\monk-core.js</code>, route <code>POST /focus/start</code>.</p>
+        <div class="cmd"><pre><code>const code = randomCode();            // 8 random signs, like 7K4M-QX9P
+await store.putLock(lock);            // ends at: server time + minutes
+await store.putCode({
+  lockId: lock.id,
+  hash: await hmac(config.pepper, normalizeCode(code)),  // fingerprint only
+  tries: 0, usedAt: null,
+});
+await mail(`${name} started a focus lock`,
+  `... Unlock code: ${code} ...`);    // the code leaves only in this mail</code></pre></div>
+        <p>The code goes out in one place only: the partner's mail. The database keeps the fingerprint. (Before the mailer works, the mail waits in <code>monk_outbox</code>. Its text is blanked after it is sent.) A fingerprint cannot be turned back into the code without the pepper, and the pepper is only on the server.</p>
+      </div>
+      <div class="card">
+        <h3>Unlock: the code is checked</h3>
+        <p>Same file, route <code>POST /unlock</code>.</p>
+        <div class="cmd"><pre><code>const given = normalizeCode(req.body?.code);    // "7k4m qx9p" → "7K4MQX9P"
+const ok = code && !code.usedAt && given.length === 8
+  && sameHex(code.hash, await hmac(config.pepper, given));
+if (!ok) {
+  code.tries += 1;                 // 5 wrong = 1 hour lockout + mail
+  return [403, { error: 'Wrong code.' }];
+}
+code.usedAt = t;                   // works once, then dead
+lock.status = 'unlocked';
+await mail(`${name} used your code`, ...);</code></pre></div>
+        <p>The server makes the fingerprint of what you typed and compares it. The same code always gives the same fingerprint. A used code never works again, and the next lock gets a new one.</p>
+      </div>
+    </div>
+
+    </details>
+
+    <h3 style="margin-top:34px">Why the PC cannot cheat</h3>
+    <div class="rules">
+      <div><b>Server time only</b><span>The lock end is set by the server's clock. Changing the PC clock does nothing.</span></div>
+      <div><b>Signed answers</b><span>Every state is signed with an Ed25519 key. The guard only has the public key, so a fake local server cannot say "unlocked".</span></div>
+      <div><b>Locks only grow</b><span>A database trigger refuses an earlier end time, even from the Supabase dashboard.</span></div>
+      <div><b>5 wrong tries</b><span>Code entry is blocked for 1 hour, and the partner gets a mail.</span></div>
+      <div><b>Soft end</b><span>No code? Wait 2 minutes and type "I choose to stop early, and my partner will know." The partner gets a mail.</span></div>
+      <div><b>Tamper mails</b><span>Changed DNS, changed browser rules or a PC that goes quiet: the partner is told.</span></div>
+    </div>
+
+    <div class="ex">
+      <div class="card">
+        <h3>Change the partner</h3>
+        <p>The partner mail lives in 2 places: the server settings and the Apps Script. Ask Claude Code to change both:</p>
+        <div class="cmd prompt"><span class="tag">Prompt for Claude Code</span><pre><code data-t="In my monk folder, change the Monk partner email to {PARTNER}. Update partner_email in the monk_config table (use scripts/run-sql.mjs, ask me for a new Supabase token) and tell me how to change the TO line in my Apps Script and deploy a new version."></code></pre><button class="copy" type="button">Copy</button></div>
+        <p>The server picks up the change within 1 minute.</p>
+      </div>
+      <div class="card">
+        <h3>Honest limits</h3>
+        <p>If the partner mail is your own, you get the codes yourself. Then a lock is a speed bump, not a jail.</p>
+        <p>An admin can uninstall any program. For a real lock, a friend holds the codes, a friend holds the only admin password, and you use a normal account every day.</p>
+        <p>A full PC reset from USB removes everything, but it also wipes the PC.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Monk · Windows · free tier: Supabase, Cloudflare for Families, Google Apps Script. Want to do it by hand? Every step is in CLAUDE-SETUP.md in the repo.</div></footer>
+
+<script>
+{
+  const KEYS = { REPO: 'https://github.com/you/monk.git', REF: 'your-project-ref', PARTNER: 'friend@example.com', NAME: 'Alex', TZ: 'Europe/London' };
+  const inputs = [...document.querySelectorAll('input[data-k]')];
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('monk-guide') || '{}'); } catch (e) { saved = {}; }
+  for (const i of inputs) if (saved[i.dataset.k]) i.value = saved[i.dataset.k];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const render = () => {
+    const vals = {};
+    for (const i of inputs) vals[i.dataset.k] = i.value.trim();
+    for (const el of document.querySelectorAll('code[data-t]')) {
+      el.innerHTML = esc(el.dataset.t).replace(/\{(REPO|REF|PARTNER|NAME|TZ)\}/g, (m, k) => `<span class="v">${esc(vals[k] || KEYS[k])}</span>`);
+    }
+    try { localStorage.setItem('monk-guide', JSON.stringify(vals)); } catch (e) { /* private mode */ }
+  };
+  for (const i of inputs) i.addEventListener('input', render);
+  render();
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      const text = b.parentElement.querySelector('code').textContent;
+      try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+      catch (e) { b.textContent = 'Select it'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+    });
+  }
+}
+</script>
+</body>
+</html>

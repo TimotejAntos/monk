@@ -1,0 +1,7 @@
+{
+  "name": "com.monk.host",
+  "description": "Monk guard bridge for the Monk shield extension",
+  "path": "monk-host.bat",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://REPLACE_WITH_WEB_STORE_EXTENSION_ID/"]
+}

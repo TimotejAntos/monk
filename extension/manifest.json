@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Monk shield",
+  "version": "0.2.0",
+  "description": "Blocks porn, always. During a focus lock it also blocks the sites and topics you picked.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAo441eblkRuuMO+efQ3miOZJE7sBQaGHRtqhz7rQMEvnbphp7Rybuk692CGCZq4XSFBI3/N+D1HhARme9uJlezcI3cuuki4cLNnnaLqAHV6WADeU0q/2o8tR01AnK2FwJaV+20dEM/LU5DzKia60g4DjXdIBvQADz5QVDofOb35iTeLi/CjgEhJpPgRO7qC251yCHGXKeLTxfNn3HowrcXLocFA8+VPIZPF33lZaSqaFvGInn0YW0d0KnqsBCpAooPu+pkIVDWOkP8IpObJcd4VaRlfpZj3OeOHAgH2ZlzNZM9KMLmLDz1PvtGn62i/8xtZ+Wez3oqtzwqR5tQnE8MQIDAQAB",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "declarativeNetRequest",
+    "storage",
+    "alarms",
+    "nativeMessaging",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "porn_seed",
+        "enabled": true,
+        "path": "rules/porn_seed.json"
+      }
+    ]
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "blocked.html",
+        "blocked.css",
+        "blocked.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

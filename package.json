@@ -1,0 +1,40 @@
+{
+  "name": "monk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monk: a Windows porn and distraction blocker with focus locks, on top of a local-first time tracker.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5810 --strictPort",
+    "track": "node scripts/app.mjs --track",
+    "app": "node scripts/app.mjs",
+    "start": "node scripts/app.mjs --prod",
+    "build": "vite build",
+    "test": "node --test test/*.test.mjs",
+    "mock": "node server/mock-server.mjs",
+    "guard": "node guard/guard.mjs --console",
+    "guard:enroll": "node guard/guard.mjs --enroll",
+    "build:ext": "node scripts/build-ext.mjs",
+    "test:ext": "node scripts/ext-e2e.mjs",
+    "test:e2e": "node scripts/safe-e2e.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.9.0",
+    "@fontsource-variable/onest": "^5.1.0",
+    "dotenv": "^18.0.10",
+    "get-windows": "^10.0.0",
+    "koffi": "^3.3.8",
+    "lucide-react": "^0.460.0",
+    "openai": "^7.57.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^10.0.7",
+    "electron": "^45.3.3",
+    "vite": "^5.4.11",
+    "wait-on": "^9.5.1"
+  },
+  "main": "electron/main.js"
+}

@@ -1,0 +1,60 @@
+{
+  "_note": "Layer 2 rules. Each rule has regexes (case-insensitive) on app, url and/or title, and a category. URL rules are tried first; a title regex narrows; the most specific (longest url pattern, title beats no title) wins; no hit = miscellaneous. AI-learned rules live in the database, not here.",
+  "rules": [
+    { "app": "^(Code|Cursor|Windsurf|Visual Studio)$", "category": "code" },
+    { "app": "^(Windows Terminal|PowerShell|Command Prompt|cmd|Git Bash|WindowsTerminal|pwsh)$", "category": "code" },
+    { "app": "^(GitHub Desktop|Docker Desktop|Postman|Insomnia)$", "category": "code" },
+    { "url": "(^|\\.)github\\.com$", "category": "code" },
+    { "url": "(^|\\.)gitlab\\.com$", "category": "code" },
+    { "url": "(^|\\.)stackoverflow\\.com$", "category": "code" },
+    { "url": "(^|\\.)npmjs\\.com$", "category": "code" },
+    { "url": "(^|\\.)vercel\\.com$", "category": "code" },
+    { "url": "(^|\\.)supabase\\.com$", "category": "code" },
+    { "url": "^https?://(localhost|127\\.0\\.0\\.1)", "category": "code" },
+    { "url": "(^|\\.)developer\\.mozilla\\.org$", "category": "code" },
+
+    { "app": "^(Claude|ChatGPT|Perplexity)$", "category": "ai" },
+    { "url": "(^|\\.)claude\\.ai$", "category": "ai" },
+    { "url": "(^|\\.)chatgpt\\.com$", "category": "ai" },
+    { "url": "(^|\\.)perplexity\\.ai$", "category": "ai" },
+    { "url": "(^|\\.)gemini\\.google\\.com$", "category": "ai" },
+    { "url": "(^|\\.)(docs|platform)\\.(anthropic|claude)\\.com$", "category": "ai" },
+
+    { "app": "^(Figma|DaVinci Resolve|Adobe Premiere Pro|Premiere Pro|After Effects|Photoshop|Illustrator|CapCut|OBS|Blender|Canva)$", "category": "design" },
+    { "url": "(^|\\.)figma\\.com$", "category": "design" },
+    { "url": "(^|\\.)canva\\.com$", "category": "design" },
+    { "url": "(^|\\.)studio\\.youtube\\.com$", "category": "design" },
+    { "url": "(^|\\.)higgsfield\\.ai$", "category": "design" },
+    { "url": "(^|\\.)elevenlabs\\.io$", "category": "design" },
+
+    { "app": "^(Slack|Discord|WhatsApp|Telegram|Signal|Outlook|Mail|Thunderbird)$", "category": "communication" },
+    { "url": "(^|\\.)mail\\.google\\.com$", "category": "communication" },
+    { "url": "(^|\\.)outlook\\.(live|office)\\.com$", "category": "communication" },
+    { "url": "(^|\\.)web\\.whatsapp\\.com$", "category": "communication" },
+    { "url": "(^|\\.)app\\.slack\\.com$", "category": "communication" },
+    { "url": "(^|\\.)upwork\\.com$", "title": "messages", "category": "communication" },
+
+    { "app": "^(Zoom|Microsoft Teams|Teams|Webex)$", "category": "meetings" },
+    { "url": "(^|\\.)meet\\.google\\.com$", "category": "meetings" },
+    { "url": "(^|\\.)zoom\\.us$", "category": "meetings" },
+
+    { "app": "^(Notion|Obsidian|Excel|Word|PowerPoint|OneNote|Calendar|Microsoft Excel|Microsoft Word)$", "category": "admin" },
+    { "url": "(^|\\.)docs\\.google\\.com$", "category": "admin" },
+    { "url": "(^|\\.)drive\\.google\\.com$", "category": "admin" },
+    { "url": "(^|\\.)calendar\\.google\\.com$", "category": "admin" },
+    { "url": "(^|\\.)notion\\.so$", "category": "admin" },
+    { "url": "(^|\\.)upwork\\.com$", "category": "admin" },
+
+    { "url": "(^|\\.)youtube\\.com$", "category": "entertainment" },
+    { "url": "(^|\\.)(x|twitter)\\.com$", "category": "entertainment" },
+    { "url": "(^|\\.)reddit\\.com$", "category": "entertainment" },
+    { "url": "(^|\\.)instagram\\.com$", "category": "entertainment" },
+    { "url": "(^|\\.)tiktok\\.com$", "category": "entertainment" },
+    { "url": "(^|\\.)facebook\\.com$", "category": "entertainment" },
+    { "url": "(^|\\.)netflix\\.com$", "category": "entertainment" },
+    { "url": "(^|\\.)twitch\\.tv$", "category": "entertainment" },
+    { "app": "^(Netflix|Steam)$", "category": "entertainment" },
+
+    { "app": "^(Idle|LockApp|File Explorer|Monk)$", "category": "miscellaneous" }
+  ]
+}
