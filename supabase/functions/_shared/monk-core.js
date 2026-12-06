@@ -14,6 +14,12 @@ export const SOFT_SENTENCE = 'I choose to stop early, and my partner will know.'
 export const MAX_TRIES = 5;
 export const LOCKOUT_MS = 3_600_000;
 export const MAX_MINUTES = 12 * 60;
+// 50 -> "50 min", 55.7 -> "55 min 42 s", 90 -> "1 h 30 min"
+const fmtMin = (min) => {
+  const t = Math.round(Number(min) * 60);
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  return [h && `${h} h`, m && `${m} min`, s && `${s} s`].filter(Boolean).join(' ') || '0 min';
+};
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // 32 signs: no 0/O, no 1/I
 const TAMPER_MAIL_GAP_MS = 10 * 60_000;
 const SILENT_ANY_MS = 24 * 3_600_000;
@@ -66,6 +72,16 @@ export async function verifySigned(publicKey, signed) {
 const cleanList = (xs, max = 200) =>
   (Array.isArray(xs) ? xs : []).map((x) => String(x).trim().toLowerCase()).filter(Boolean).slice(0, max);
 const cleanDomain = (d) => String(d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+// A lock site: a whole site ("youtube.com") or a part of it ("youtube.com/shorts"). No query, no "www.".
+const cleanSite = (d) => {
+  const s = String(d || '').trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').split(/[?#]/)[0];
+  const i = s.indexOf('/');
+  let host = (i === -1 ? s : s.slice(0, i)).split('@').pop().split(':')[0].replace(/\.$/, '');
+  if (host.startsWith('www.')) host = host.slice(4);
+  if (!/^[a-z0-9.-]+\.[a-z0-9-]{2,}$/.test(host)) return '';
+  const path = i === -1 ? '' : s.slice(i).replace(/\/+/g, '/').replace(/\/$/, '').slice(0, 100);
+  return host + path;
+};
 
 /**
  * @param {object} deps
@@ -137,19 +153,20 @@ export function createLockServer({ store, mailer, now = () => Date.now(), config
 
     'POST /focus/start': async (req, dev) => {
       const b = req.body || {};
-      const minutes = Math.round(Number(b.minutes));
-      if (!(minutes >= 5 && minutes <= MAX_MINUTES)) return [400, { error: `Minutes must be 5 to ${MAX_MINUTES}` }];
+      // any length from 1 min to 12 h, kept to the second (55.7 min = 55 min 42 s)
+      const minutes = Math.round(Number(b.minutes) * 60) / 60;
+      if (!(minutes >= 1 && minutes <= MAX_MINUTES)) return [400, { error: `Minutes must be 1 to ${MAX_MINUTES}` }];
       if (active(await store.getLatestLock(dev.id))) return [409, { error: 'A focus lock is already running. Make it longer instead.' }];
       const t = now();
       const lock = {
         id: randomToken(8), deviceId: dev.id, status: 'active', title: String(b.title || 'Focus').slice(0, 120),
-        startedAt: t, plannedMin: minutes, addedMin: 0, endsAt: t + minutes * MIN,
-        sites: cleanList(b.sites).map(cleanDomain), topics: cleanList(b.topics, 50), apps: cleanList(b.apps, 50), softBeganAt: null,
+        startedAt: t, plannedMin: minutes, addedMin: 0, endsAt: t + Math.round(minutes * 60) * 1000,
+        sites: [...new Set(cleanList(b.sites).map(cleanSite).filter(Boolean))], topics: cleanList(b.topics, 50), apps: cleanList(b.apps, 50), softBeganAt: null,
       };
       const code = randomCode();
       await store.putLock(lock);
       await store.putCode({ lockId: lock.id, hash: await hmac(config.pepper, normalizeCode(code)), tries: 0, usedAt: null });
-      await log(dev.id, 'start', `Focus started, ${minutes} min: ${lock.title}`, true);
+      await log(dev.id, 'start', `Focus started, ${fmtMin(minutes)}: ${lock.title}`, true);
       await mail(
         `${name} started a focus lock`,
         `${name} started a focus lock: "${lock.title}".\nIt ends at ${fmt(lock.endsAt)} (${tz}).\n\nUnlock code: ${code}\n\n` +

@@ -3,6 +3,11 @@ import {
   Globe, Hash, AppWindow, KeyRound, Plus, X, Mail, Lock, Clock3, Hourglass, TriangleAlert, Play,
 } from 'lucide-react';
 import { WALLS, SITE_PRESETS, demoLock } from '../../../core/monk-demo.js';
+import { parseSite, siteKey } from '../../../extension/lib/rules.js';
+import { parseMinutes, fmtMinutes, MIN_MINUTES, MAX_MINUTES } from '../../../core/duration.js';
+
+// Topics also match the category of a YouTube video. These are quick picks.
+const YT_CATEGORIES = ['entertainment', 'sports', 'gaming', 'music', 'comedy', 'news'];
 
 // The Lock screen.
 // LIVE: when the Monk guard runs, every action goes to the guard (window.monk.lock), and the guard checks it
@@ -47,7 +52,7 @@ function useGuard() {
   return { ...g, call };
 }
 
-const hm = (m) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+const hm = fmtMinutes;
 const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 function when(ms, now) {
   const d = new Date(ms), n = new Date(now);
@@ -177,7 +182,7 @@ function Running({ s, now, api }) {
         <div className="lk-title-block">
           <h2 className="lk-title">{s.title}</h2>
           <p className="lk-meta">
-            Started {clock(s.startedAt)} · planned {s.plannedMin} min
+            Started {clock(s.startedAt)} · planned {hm(s.plannedMin)}
             {s.addedMin > 0 && <span className="lk-added"><Plus size={12} strokeWidth={3} />{s.addedMin} min added</span>}
           </p>
         </div>
@@ -299,14 +304,28 @@ function CodeEntry({ onCancel, onUnlock }) {
 function Composer({ onStart }) {
   const [title, setTitle] = useState('');
   const [mins, setMins] = useState(50);
+  const [own, setOwn] = useState(''); // your own time, as typed
+  const [ownErr, setOwnErr] = useState(null);
   const [sites, setSites] = useState(['youtube.com', 'x.com', 'reddit.com']);
   const [topics, setTopics] = useState(['football']);
   const [apps, setApps] = useState([]);
   const [topic, setTopic] = useState('');
+  const [site, setSite] = useState('');
+  const [siteErr, setSiteErr] = useState(null);
   const [app, setApp] = useState('');
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const toggleSite = (x) => setSites((s) => (s.includes(x) ? s.filter((y) => y !== x) : [...s, x]));
+  // Your own site: a whole site ("my-blog.com") or a part of one ("youtube.com/shorts").
+  const addSite = () => {
+    if (!site.trim()) return;
+    const parsed = parseSite(site);
+    if (!parsed) { setSiteErr('That is not a site. Try youtube.com/shorts or example.com.'); return; }
+    const key = siteKey(parsed);
+    if (!sites.includes(key)) setSites((x) => [...x, key]);
+    setSite('');
+    setSiteErr(null);
+  };
   const addTopic = () => {
     const t = topic.trim().toLowerCase();
     if (t && !topics.includes(t)) setTopics((x) => [...x, t]);
@@ -318,7 +337,28 @@ function Composer({ onStart }) {
     if (a && !apps.includes(a)) setApps((x) => [...x, a]);
     setApp('');
   };
+  // Your own time: "55,7", "5", "1:30", "1h 20m". The dial follows while you type.
+  const typeOwn = (v) => {
+    setOwn(v);
+    const m = parseMinutes(v);
+    if (m !== null) { setMins(m); setOwnErr(null); }
+  };
+  const checkOwn = () => {
+    if (own.trim() && parseMinutes(own) === null) setOwnErr(`Type a time from ${MIN_MINUTES} min to ${MAX_MINUTES / 60} h. Examples: 5, 55,7, 1:30 or 1h 20m.`);
+  };
+  // Arrow up/down: 1 min more or less. With Shift: 5 min.
+  const stepOwn = (e) => {
+    if (e.key === 'Enter') { checkOwn(); return; }
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const step = (e.shiftKey ? 5 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
+    const next = Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, Math.round(mins) + step));
+    setMins(next);
+    setOwn(String(next));
+    setOwnErr(null);
+  };
   const start = async () => {
+    if (own.trim() && parseMinutes(own) === null) { checkOwn(); return; }
     setBusy(true);
     setErr(null);
     const r = await onStart({ title: title.trim() || 'Focus', minutes: mins, sites, topics, apps });
@@ -330,7 +370,7 @@ function Composer({ onStart }) {
       <div className="lk-dial-wrap">
         <Dial total={mins * MIN} left={mins * MIN} added={0} preview />
         <div className="lk-dial-center">
-          <Countdown ms={mins * MIN} noSeconds />
+          <Countdown ms={mins * MIN} noSeconds={Number.isInteger(mins)} />
           <span className="lk-dial-sub">ends {clock(Date.now() + mins * MIN)}</span>
         </div>
       </div>
@@ -342,13 +382,24 @@ function Composer({ onStart }) {
         <input className="lk-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What will you do? e.g. Edit the Monk video" />
         <div className="lk-group">
           <span className="lk-group-label"><Clock3 size={15} /> How long</span>
-          <div className="seg" role="radiogroup" aria-label="How long">
-            {DURATIONS.map((d) => (
-              <button key={d} role="radio" aria-checked={mins === d} className={`seg-btn ${mins === d ? 'is-on' : ''}`} onClick={() => setMins(d)}>
-                {hm(d)}
-              </button>
-            ))}
+          <div className="lk-dur">
+            <div className="seg" role="radiogroup" aria-label="How long">
+              {DURATIONS.map((d) => {
+                const on = !own && mins === d;
+                return (
+                  <button key={d} role="radio" aria-checked={on} className={`seg-btn ${on ? 'is-on' : ''}`} onClick={() => { setMins(d); setOwn(''); setOwnErr(null); }}>
+                    {hm(d)}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              className={`lk-chip-input lk-dur-own ${own && !ownErr && parseMinutes(own) !== null ? 'is-on' : ''}`}
+              value={own} onChange={(e) => typeOwn(e.target.value)} onBlur={checkOwn} onKeyDown={stepOwn}
+              placeholder="Own time, e.g. 55,7" aria-label="Your own time in minutes, e.g. 55,7 or 1:30" inputMode="decimal"
+            />
           </div>
+          {ownErr && <p className="lk-hint is-bad">{ownErr}</p>}
         </div>
         <div className="lk-group">
           <span className="lk-group-label"><Globe size={15} /> Sites</span>
@@ -356,7 +407,16 @@ function Composer({ onStart }) {
             {SITE_PRESETS.map((x) => (
               <button key={x} className={`lk-chip is-toggle ${sites.includes(x) ? 'is-on' : ''}`} aria-pressed={sites.includes(x)} onClick={() => toggleSite(x)}>{x}</button>
             ))}
+            {sites.filter((x) => !SITE_PRESETS.includes(x)).map((x) => (
+              <span key={x} className="lk-chip is-own">{x}<button className="lk-chip-x" onClick={() => toggleSite(x)} aria-label={`Remove ${x}`}><X size={12} /></button></span>
+            ))}
+            <input
+              className="lk-chip-input is-wide" value={site} onChange={(e) => { setSite(e.target.value); setSiteErr(null); }}
+              placeholder="Add a site, e.g. youtube.com/shorts" aria-label="Add a site"
+              onKeyDown={(e) => { if (e.key === 'Enter') addSite(); }} onBlur={addSite}
+            />
           </div>
+          {siteErr && <p className="lk-hint is-bad">{siteErr}</p>}
         </div>
         <div className="lk-group">
           <span className="lk-group-label"><Hash size={15} /> Topics</span>
@@ -368,7 +428,11 @@ function Composer({ onStart }) {
               className="lk-chip-input" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Add a topic"
               onKeyDown={(e) => { if (e.key === 'Enter') addTopic(); }} aria-label="Add a topic"
             />
+            {YT_CATEGORIES.filter((c) => !topics.includes(c)).map((c) => (
+              <button key={c} className="lk-chip is-suggest" onClick={() => setTopics((t) => [...t, c])} title={`Block YouTube videos in the ${c} category`}>+ {c}</button>
+            ))}
           </div>
+          <p className="lk-hint">Topics block pages about them. On YouTube they block only the videos about them or in that category. The rest of YouTube stays open.</p>
         </div>
         <div className="lk-group">
           <span className="lk-group-label"><AppWindow size={15} /> Apps</span>
@@ -444,6 +508,12 @@ function liveWalls(status) {
   return WALLS.map((x) => {
     if (x.id === 'account') return { ...x, status: 'pending' };
     const up = !!w[x.id];
+    if (x.id === 'ext' && !up && status.browsers) {
+      const open = [status.browsers.chrome && 'Chrome', status.browsers.edge && 'Edge'].filter(Boolean);
+      // no browser open: nothing to guard yet, and a browser without the shield gets closed
+      if (!open.length) return { ...x, status: 'on', label: 'Ready', what: 'No browser open. Starts with Chrome.' };
+      return { ...x, status: 'off', what: `${open.join(' and ')} open without the shield. Closed after 60 s.` };
+    }
     const label = x.id === 'guard' && status.mode === 'dry-run' ? 'Dry run' : null;
     return { ...x, status: up ? 'on' : 'off', label };
   });

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  normalizeDomain, hostMatches, buildDynamicRules, buildSeedRules, scorePorn, matchTopic, decidePage,
+  normalizeDomain, hostMatches, buildDynamicRules, buildSeedRules, scorePorn, matchTopic, decidePage, parseSite, urlOnSite,
   PRIORITY, FOCUS_ID_BASE, ALLOW_ID_BASE,
 } from '../extension/lib/rules.js';
 
@@ -82,4 +82,40 @@ test('decidePage: focus site, focus topic, porn, allow list', () => {
   assert.equal(decidePage(porn, st, T), null);
   assert.equal(decidePage({ ...porn, url: 'https://other.example/x' }, st, T).why, 'porn');
   assert.equal(decidePage({ url: 'chrome://settings', title: 'porn' }, st, T), null);
+});
+
+test('own sites: a whole site or a part of it', () => {
+  assert.deepEqual(parseSite('https://www.YouTube.com/Shorts/?x=1'), { domain: 'youtube.com', path: '/shorts' });
+  assert.deepEqual(parseSite('my-blog.example'), { domain: 'my-blog.example', path: '' });
+  assert.equal(parseSite('not a site'), null);
+  assert.ok(urlOnSite('https://m.youtube.com/shorts/abc', parseSite('youtube.com/shorts')));
+  assert.equal(urlOnSite('https://www.youtube.com/shortsx', parseSite('youtube.com/shorts')), false);
+  assert.equal(urlOnSite('https://www.youtube.com/watch?v=1', parseSite('youtube.com/shorts')), false);
+
+  const st = { lock: lock({ sites: ['youtube.com/shorts', 'my-blog.example'], topics: [] }), allow: [] };
+  const rules = buildDynamicRules(st, T).filter((r) => r.priority === PRIORITY.focus);
+  assert.deepEqual(rules[0].condition, { urlFilter: '||youtube.com/shorts^', resourceTypes: ['main_frame'] });
+  assert.deepEqual(rules[2].condition, { requestDomains: ['my-blog.example'], resourceTypes: ['main_frame'] });
+  // YouTube moves to Shorts without a page load, so the page check must catch it too.
+  assert.deepEqual(decidePage({ url: 'https://www.youtube.com/shorts/zz', title: '' }, st, T), { why: 'focus', detail: 'youtube.com/shorts' });
+  assert.equal(decidePage({ url: 'https://www.youtube.com/watch?v=1', title: 'Lecture' }, st, T), null);
+});
+
+test('YouTube: topics and categories per video, the rest of YouTube stays open', () => {
+  const st = { lock: lock({ sites: [], topics: ['football', 'entertainment'] }), allow: [] };
+  const video = (yt, extra = {}) => ({
+    url: 'https://www.youtube.com/watch?v=abc', title: 'Video - YouTube',
+    text: 'football football football football football', // the side list: must not count
+    youtube: { id: 'abc', title: 'Video', channel: 'Some channel', keywords: [], category: 'Education', description: '', ...yt }, ...extra,
+  });
+  assert.equal(decidePage(video({}), st, T), null);
+  assert.equal(decidePage(video({ category: 'Entertainment' }), st, T).detail, 'entertainment');
+  assert.equal(decidePage(video({ keywords: ['Premier League', 'Football'] }), st, T).detail, 'football');
+  assert.equal(decidePage(video({ description: 'Football highlights. More football every week.' }), st, T).detail, 'football');
+  assert.equal(decidePage(video({ description: 'Not about football at all.' }), st, T), null);
+  assert.equal(decidePage({ url: 'https://www.youtube.com/', title: 'YouTube', text: 'football '.repeat(20) }, st, T), null);
+  assert.equal(decidePage({ url: 'https://www.youtube.com/results?search_query=football', title: 'football - YouTube', text: '' }, st, T).detail, 'football');
+  // Other sites keep the old rule: 4+ times in the text blocks.
+  assert.equal(decidePage({ url: 'https://news.example/a', title: 'Sport', text: 'football '.repeat(5) }, st, T).detail, 'football');
+  assert.equal(matchTopic({ url: 'https://www.youtube.com/watch?v=abc', title: 'x', youtube: { category: 'Sports' } }, ['sport']), 'sport');
 });

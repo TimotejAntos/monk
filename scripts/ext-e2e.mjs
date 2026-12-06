@@ -19,6 +19,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const extDir = fs.mkdtempSync(path.join(os.tmpdir(), 'monk-ext-'));
 fs.cpSync(realExt, extDir, { recursive: true });
 fs.writeFileSync(path.join(extDir, 'dev.flag'), 'test copy');
+// The test copy has the same id as the real shield. On a PC where Monk is installed, it would reach the real
+// guard through the native host, and the guard would push the real state over the test state.
+// So the copy gets no nativeMessaging permission: it runs as "no guard".
+{
+  const mf = path.join(extDir, 'manifest.json');
+  const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+  m.permissions = m.permissions.filter((p) => p !== 'nativeMessaging');
+  fs.writeFileSync(mf, JSON.stringify(m, null, 2));
+}
 
 // ---------- local test sites (all synthetic) ----------
 const PAGES = {
@@ -140,6 +149,14 @@ try {
   // 3. the extension refuses to shorten the same lock
   await sw(`__monkDev.setState({ lock: { id: 'L1', title: 'Edit video', endsAt: Date.now() + 60000, sites: ['videos.test'], topics: [] }, allow: [], serverNow: Date.now() }).then(() => true)`);
   check('a lock only grows, also in the extension', (await sw('__monkDev.getState().lock.endsAt')) === end);
+
+  // 3b. your own site entry can be a part of a site (like youtube.com/shorts)
+  await sw(`__monkDev.setState({ lock: { id: 'L3', title: 'Parts', endsAt: Date.now() + 30*60000, sites: ['videos.test/football'], topics: [] }, allow: [], serverNow: Date.now() }).then(() => true)`);
+  await sleep(500);
+  v = await visit('http://videos.test/football/today');
+  check('a part of a site is blocked', v.now.startsWith(`${base}?why=focus&d=videos.test%2Ffootball`), v.now);
+  v = await visit('http://videos.test/cooking', 3200);
+  check('the rest of that site stays open', v.now === 'http://videos.test/cooking', v.now);
 
   // 4. lock end (a new short lock, ends in 3 s)
   await sw(`__monkDev.setState({ lock: { id: 'L2', title: 'Short', endsAt: Date.now() + 3000, sites: ['videos.test'], topics: [] }, allow: [], serverNow: Date.now() }).then(() => true)`);

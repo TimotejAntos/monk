@@ -76,6 +76,14 @@ test('Chrome without a shield heartbeat for 60 s gets closed; with heartbeats it
   f.step(10_000);
   assert.equal((await f.g.tick()).length, 0);
   assert.equal(f.g.status().walls.ext, true);
+  assert.deepEqual(f.g.status().browsers, { chrome: true, edge: false });
+});
+
+test('status says when no shield browser is open', async () => {
+  const f = fakes({ procs: [{ name: 'notes.exe', pid: 7 }] });
+  await f.g.tick();
+  assert.deepEqual(f.g.status().browsers, { chrome: false, edge: false });
+  assert.equal(f.g.status().walls.ext, false);
 });
 
 test('a browser started again gets a fresh 60 s to connect the shield (no instant re-close)', async () => {

@@ -1513,6 +1513,12 @@ html.is-widget body { background: transparent !important; }
 }
 .lk-chip-input:focus { border-color: rgba(139, 108, 255, 0.7); border-style: solid; }
 .lk-chip-input::placeholder, .lk-input::placeholder { color: var(--faint); }
+.lk-chip-input.is-wide { min-width: 230px; }
+.lk-chip.is-own { background: var(--raise); }
+.lk-chip.is-suggest { cursor: pointer; background: transparent; border-style: dashed; color: var(--faint); transition: color 160ms, border-color 160ms; }
+.lk-chip.is-suggest:hover { color: var(--text); border-color: rgba(139, 108, 255, 0.7); }
+.lk-hint { grid-column: 2; margin: -4px 0 2px; color: var(--faint); font-size: 12.5px; line-height: 1.45; max-width: 60ch; }
+.lk-hint.is-bad { color: var(--alarm); }
 .lk-none { color: var(--faint); font-size: 13.5px; }
 
 .lk-actions { display: flex; flex-direction: column; gap: 14px; padding-top: 2px; }
@@ -1608,3 +1614,6 @@ html.is-widget body { background: transparent !important; }
   .lk-side { width: 100%; }
   .lk-grid { grid-template-columns: 1fr; grid-template-areas: 'hero' 'walls' 'log'; }
 }
+.lk-dur { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lk-dur-own { width: 160px; }
+.lk-dur-own.is-on { border-style: solid; border-color: rgba(139, 108, 255, 0.7); background: rgba(139, 108, 255, 0.12); font-weight: 600; }

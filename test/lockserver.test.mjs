@@ -49,11 +49,11 @@ test('register needs the enroll token; unknown devices are refused', async () =>
 
 test('start: the code goes only to the partner and only a hash is stored', async () => {
   const { call, state, mails, store } = await setup();
-  const res = await call('POST', '/focus/start', { title: 'Edit video', minutes: 50, sites: ['https://YouTube.com/watch'], topics: ['Football'] });
+  const res = await call('POST', '/focus/start', { title: 'Edit video', minutes: 50, sites: ['https://www.YouTube.com/', 'youtube.com/Shorts/?x=1', 'not a site'], topics: ['Football'] });
   assert.equal(res.status, 200);
   const s = await state(res);
   assert.equal(s.lock.title, 'Edit video');
-  assert.deepEqual(s.lock.sites, ['youtube.com']);
+  assert.deepEqual(s.lock.sites, ['youtube.com', 'youtube.com/shorts']);
   assert.deepEqual(s.lock.topics, ['football']);
   const code = codeFrom(mails);
   const started = mails.find((m) => /started a focus lock/.test(m.subject));
@@ -177,4 +177,17 @@ test('silence alarm: 2 h quiet during a lock mails the partner once', async () =
   assert.equal((await cron()).body.mailed, 1);
   assert.equal((await cron()).body.mailed, 0);
   assert.ok(mails.some((m) => /went silent/.test(m.subject)));
+});
+
+test('any lock length from 1 min to 12 h, kept to the second', async () => {
+  const { call, state } = await setup();
+  const a = await state(await call('POST', '/focus/start', { minutes: 55.7 }));
+  assert.equal(a.lock.endsAt - a.lock.startedAt, (55 * 60 + 42) * 1000);
+  assert.equal(a.lock.plannedMin, 55.7);
+  for (const bad of [0.5, 0, -3, 12 * 60 + 1, 'abc', '55,7']) {
+    const s = await setup();
+    assert.equal((await s.call('POST', '/focus/start', { minutes: bad })).status, 400, `minutes ${bad}`);
+  }
+  const one = await setup();
+  assert.equal((await one.call('POST', '/focus/start', { minutes: 1 })).status, 200);
 });

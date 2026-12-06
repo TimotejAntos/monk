@@ -1,7 +1,8 @@
 // Monk extension rules: pure functions, no chrome.* calls, so Node tests can run them.
 // Three kinds of rules:
 //   1. Porn shield: a static domain list (rules/porn_seed.json, priority 1) plus a page-text check (scorePorn).
-//   2. Focus lock: the sites and topics Tim picked, only while a lock runs (priority 3, wins over everything).
+//   2. Focus lock: the sites (whole sites or parts like youtube.com/shorts) and topics Tim picked,
+//      only while a lock runs (priority 3, wins over everything). On YouTube, topics are checked per video.
 //   3. Allow list: sites the partner approved after a false block (priority 2, beats the porn list, not a focus lock).
 
 export const PRIORITY = { porn: 1, allow: 2, focus: 3 };
@@ -20,6 +21,39 @@ export function normalizeDomain(input) {
   s = s.split(/[/?#]/)[0].split('@').pop().split(':')[0].replace(/\.$/, '');
   if (s.startsWith('www.')) s = s.slice(4);
   return DOMAIN_RE.test(s) ? s : '';
+}
+
+// A site in a focus lock: a whole site ("youtube.com") or one part of it ("youtube.com/shorts").
+// "https://www.YouTube.com/Shorts/?x=1" -> { domain: 'youtube.com', path: '/shorts' }. Returns null when it is not a site.
+const PATH_RE = /^(\/[a-z0-9._~%+@!$&'()*,;=:-]+)*$/;
+export function parseSite(input) {
+  let s = String(input || '').trim().toLowerCase();
+  if (!s) return null;
+  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').split(/[?#]/)[0];
+  const slash = s.indexOf('/');
+  const domain = normalizeDomain(slash === -1 ? s : s.slice(0, slash));
+  if (!domain) return null;
+  const path = slash === -1 ? '' : s.slice(slash).replace(/\/+/g, '/').replace(/\/$/, '');
+  if (path.length > 100 || !PATH_RE.test(path)) return null;
+  return { domain, path };
+}
+export const siteKey = (site) => (site ? site.domain + site.path : '');
+
+// The lock's sites, cleaned, no doubles.
+export function lockSites(lock) {
+  const seen = new Map();
+  for (const x of lock?.sites || []) { const s = parseSite(x); if (s) seen.set(siteKey(s), s); }
+  return [...seen.values()];
+}
+
+// true when the address is on the site (and in its part, when the site has one)
+export function urlOnSite(url, site) {
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  if (!hostMatches(u.hostname, site.domain)) return false;
+  if (!site.path) return true;
+  const p = u.pathname.toLowerCase();
+  return p === site.path || p.startsWith(site.path + '/');
 }
 
 // true when host is the domain or one of its subdomains
@@ -46,19 +80,20 @@ export function buildDynamicRules(state, now) {
   });
   const lock = state?.lock;
   if (isLockActive(lock, now)) {
-    const sites = [...new Set((lock.sites || []).map(normalizeDomain).filter(Boolean))];
-    sites.forEach((domain, i) => {
+    lockSites(lock).forEach((site, i) => {
+      // Whole site: the domain and its subdomains. Part of a site: "||youtube.com/shorts^" (the part and below it).
+      const where = site.path ? { urlFilter: `||${site.domain}${site.path}^` } : { requestDomains: [site.domain] };
       rules.push({
         id: FOCUS_ID_BASE + i * 2,
         priority: PRIORITY.focus,
-        action: { type: 'redirect', redirect: { extensionPath: `${BLOCKED_PAGE}?why=focus&d=${encodeURIComponent(domain)}` } },
-        condition: { requestDomains: [domain], resourceTypes: ['main_frame'] },
+        action: { type: 'redirect', redirect: { extensionPath: `${BLOCKED_PAGE}?why=focus&d=${encodeURIComponent(siteKey(site))}` } },
+        condition: { ...where, resourceTypes: ['main_frame'] },
       });
       rules.push({
         id: FOCUS_ID_BASE + i * 2 + 1,
         priority: PRIORITY.focus,
         action: { type: 'block' },
-        condition: { requestDomains: [domain], resourceTypes: ['sub_frame'] },
+        condition: { ...where, resourceTypes: ['sub_frame'] },
       });
     });
   }
@@ -131,15 +166,28 @@ export function scorePorn(page) {
   return { score, block: score >= PORN_THRESHOLD, hits };
 }
 
+// YouTube is checked per video, so the rest of YouTube stays open.
+export const isYouTube = (host) => ['youtube.com', 'youtube-nocookie.com'].some((d) => hostMatches(host, d));
+
 // Focus topics: block a page that is clearly about a topic Tim picked ("football").
-// Clearly = in the address or title, or 4+ times in the text.
+// Most sites: clearly = in the address or title, or 4+ times in the text.
+// YouTube: only the playing video counts (address, title, channel, tags, category; 2+ times in its description).
+// The page text is not used there, because the list of other videos is full of words from other topics.
+// A topic can also be a YouTube category: "entertainment", "sports", "gaming", "music", "comedy".
 export function matchTopic(page, topics) {
-  const head = `${decodeSafe(page?.url)} ${page?.title || ''}`.toLowerCase();
-  const body = String(page?.text || '').slice(0, 6000).toLowerCase();
+  let host = '';
+  try { host = new URL(page?.url).hostname; } catch { /* no address */ }
+  const yt = isYouTube(host) ? page?.youtube || null : null;
+  const head = [decodeSafe(page?.url), page?.title || '', yt?.title, yt?.channel, (yt?.keywords || []).join(' | ')]
+    .filter(Boolean).join(' ').toLowerCase();
+  const category = String(yt?.category || '').toLowerCase();
+  const body = isYouTube(host) ? String(yt?.description || '').slice(0, 3000).toLowerCase() : String(page?.text || '').slice(0, 6000).toLowerCase();
+  const need = isYouTube(host) ? 2 : 4;
   for (const raw of topics || []) {
     const t = String(raw || '').trim().toLowerCase();
     if (t.length < 3) continue;
-    if (countWord(head, t) || countWord(body, t) >= 4) return t;
+    if (category && category.includes(t)) return t;
+    if (countWord(head, t) || countWord(body, t) >= need) return t;
   }
   return null;
 }
@@ -153,8 +201,8 @@ export function decidePage(page, state, now) {
   const allowed = (state?.allow || []).some((d) => hostMatches(host, normalizeDomain(d)));
   const lock = state?.lock;
   if (isLockActive(lock, now)) {
-    const site = (lock.sites || []).map(normalizeDomain).find((d) => d && hostMatches(host, d));
-    if (site) return { why: 'focus', detail: site };
+    const site = lockSites(lock).find((x) => urlOnSite(page.url, x));
+    if (site) return { why: 'focus', detail: siteKey(site) };
     const topic = matchTopic(page, lock.topics);
     if (topic) return { why: 'focus', detail: topic };
   }

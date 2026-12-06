@@ -221,6 +221,8 @@ export function createGuard(deps) {
         lock: state?.lock || null,
         allow: state?.allow || [],
         lockoutUntil: state?.lockoutUntil || null,
+        // which shield browsers run now (seen in the last process check); no browser = the ext wall has nothing to do
+        browsers: { chrome: seenSince.chrome !== null, edge: seenSince.edge !== null },
         walls: {
           dns: dnsOk,
           ext: !!(fresh('chrome') || fresh('edge')),
